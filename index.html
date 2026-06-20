@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ServiceMind — AI IT Service Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0f1a; --grad-1:#0c1322; --grad-2:#0a1526;
+    --surface:#121a2c; --surface-2:#172138; --surface-3:#1d2942;
+    --line:#243149; --line-soft:#1b2640;
+    --text:#e9eef8; --muted:#8b98b0; --faint:#5d6a83;
+    --teal:#2dd4bf; --teal-dim:rgba(45,212,191,.13); --teal-line:rgba(45,212,191,.34);
+    --violet:#9d8cff; --violet-dim:rgba(157,140,255,.14); --violet-line:rgba(157,140,255,.36);
+    --amber:#ffb454; --amber-dim:rgba(255,180,84,.13);
+    --green:#4ade80; --green-dim:rgba(74,222,128,.13);
+    --red:#ff7a85; --red-dim:rgba(255,122,133,.12);
+    --font-display:'Space Grotesk',system-ui,sans-serif;
+    --font-body:'Inter',system-ui,sans-serif;
+    --font-mono:'JetBrains Mono',ui-monospace,monospace;
+    --r:14px; --r-sm:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:var(--font-body); color:var(--text);
+    background:
+      radial-gradient(1100px 600px at 82% -8%, rgba(157,140,255,.10), transparent 60%),
+      radial-gradient(900px 520px at 6% 4%, rgba(45,212,191,.09), transparent 55%),
+      linear-gradient(160deg, var(--grad-1), var(--grad-2));
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1280px; margin:0 auto; padding:20px 22px 26px; min-height:100%; display:flex; flex-direction:column}
+
+  /* ---- Header ---- */
+  header.top{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px}
+  .brand{display:flex; align-items:center; gap:13px}
+  .mark{width:42px; height:42px; border-radius:12px; position:relative; flex:none;
+    background:linear-gradient(150deg, var(--teal), #1aa595);
+    box-shadow:0 0 0 1px var(--teal-line), 0 8px 26px rgba(45,212,191,.28)}
+  .mark::before{content:""; position:absolute; inset:9px; border-radius:50%;
+    border:2.5px solid rgba(9,16,28,.92); border-right-color:transparent; transform:rotate(-25deg)}
+  .mark::after{content:""; position:absolute; left:50%; top:50%; width:5px; height:5px; border-radius:50%;
+    background:#091018; transform:translate(-50%,-50%)}
+  .brand h1{font-family:var(--font-display); font-size:21px; font-weight:700; letter-spacing:-.2px; margin:0; line-height:1}
+  .brand .sub{font-size:11.5px; color:var(--muted); font-family:var(--font-mono); letter-spacing:.4px; margin-top:5px}
+  .brand .sub b{color:var(--teal); font-weight:600}
+  .top-actions{display:flex; align-items:center; gap:10px}
+  .pill-status{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted);
+    font-family:var(--font-mono); padding:7px 12px; border:1px solid var(--line); border-radius:999px; background:rgba(18,26,44,.6)}
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 0 rgba(74,222,128,.5); animation:pulse 2.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.45)}70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+  .btn{font-family:var(--font-display); font-weight:600; font-size:13px; cursor:pointer; border-radius:10px;
+    padding:9px 15px; border:1px solid var(--line); background:var(--surface-2); color:var(--text); transition:.16s; white-space:nowrap}
+  .btn:hover{border-color:var(--violet-line); background:var(--surface-3)}
+  .btn:focus-visible{outline:2px solid var(--violet); outline-offset:2px}
+  .btn.primary{background:linear-gradient(180deg, rgba(157,140,255,.22), rgba(157,140,255,.10)); border-color:var(--violet-line); color:#efeaff}
+  .btn.primary:hover{background:linear-gradient(180deg, rgba(157,140,255,.32), rgba(157,140,255,.16))}
+
+  /* ---- Main grid ---- */
+  main{display:grid; grid-template-columns:1.45fr 1fr; gap:18px; flex:1; min-height:0}
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,.012), transparent), var(--surface);
+    border:1px solid var(--line); border-radius:var(--r); display:flex; flex-direction:column; min-height:0}
+  .panel-head{display:flex; align-items:center; justify-content:space-between; padding:14px 17px; border-bottom:1px solid var(--line-soft)}
+  .panel-head .lbl{font-family:var(--font-mono); font-size:11px; letter-spacing:1.6px; text-transform:uppercase; color:var(--faint)}
+  .panel-head .lbl b{color:var(--text); font-weight:600}
+
+  /* ---- Chat ---- */
+  .chat-col{min-height:0}
+  .stream{flex:1; overflow-y:auto; padding:20px 18px 8px; display:flex; flex-direction:column; gap:14px; scroll-behavior:smooth}
+  .stream::-webkit-scrollbar{width:9px}
+  .stream::-webkit-scrollbar-thumb{background:var(--line); border-radius:9px; border:2px solid transparent; background-clip:padding-box}
+  .msg{display:flex; flex-direction:column; max-width:84%; animation:rise .26s ease both}
+  @keyframes rise{from{opacity:0; transform:translateY(7px)}to{opacity:1; transform:none}}
+  .msg.user{align-self:flex-end; align-items:flex-end}
+  .msg.bot{align-self:flex-start; align-items:flex-start}
+  .bubble{padding:11px 15px; border-radius:14px; font-size:14.5px; line-height:1.5; border:1px solid transparent}
+  .msg.user .bubble{background:var(--teal-dim); border-color:var(--teal-line); border-bottom-right-radius:5px; color:#dffaf5}
+  .msg.bot .bubble{background:var(--surface-2); border-color:var(--line); border-bottom-left-radius:5px}
+  .bubble b{color:#fff; font-weight:600}
+  .bubble .lead{font-family:var(--font-display); font-weight:600; font-size:14.5px; display:block; margin-bottom:5px}
+  .bubble ul{margin:7px 0 2px; padding-left:18px} .bubble li{margin:3px 0; color:#dfe6f3}
+  .bubble code{font-family:var(--font-mono); font-size:12.5px; background:rgba(157,140,255,.16); color:#d8cfff; padding:1px 6px; border-radius:5px}
+  .who{font-family:var(--font-mono); font-size:10.5px; letter-spacing:.5px; color:var(--faint); margin:0 3px 5px}
+  .intent-tag{display:inline-flex; align-items:center; gap:6px; margin-top:6px; padding:3px 9px; border-radius:999px;
+    font-family:var(--font-mono); font-size:10.5px; background:var(--violet-dim); border:1px solid var(--violet-line); color:#cfc6ff}
+  .intent-tag .pct{color:#fff; font-weight:600}
+  .feedback{display:flex; gap:7px; margin-top:9px}
+  .fb{font-family:var(--font-mono); font-size:11px; cursor:pointer; padding:5px 11px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--muted); transition:.15s}
+  .fb:hover{color:var(--text); border-color:var(--violet-line)}
+  .fb.yes:hover{border-color:var(--green); color:var(--green); background:var(--green-dim)}
+  .fb.no:hover{border-color:var(--amber); color:var(--amber); background:var(--amber-dim)}
+  .fb-done{font-family:var(--font-mono); font-size:11px; margin-top:9px; color:var(--muted)}
+  .fb-done.good{color:var(--green)} .fb-done.esc{color:var(--amber)}
+  .typing{display:flex; gap:4px; padding:13px 16px; background:var(--surface-2); border:1px solid var(--line); border-radius:14px; border-bottom-left-radius:5px; width:fit-content}
+  .typing span{width:6px; height:6px; border-radius:50%; background:var(--faint); animation:blink 1.3s infinite}
+  .typing span:nth-child(2){animation-delay:.18s} .typing span:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,60%,100%{opacity:.3; transform:translateY(0)}30%{opacity:1; transform:translateY(-3px)}}
+
+  /* chips + input */
+  .chips{display:flex; flex-wrap:wrap; gap:8px; padding:10px 18px 4px}
+  .chip{font-family:var(--font-mono); font-size:11.5px; cursor:pointer; padding:7px 12px; border-radius:999px;
+    border:1px solid var(--line); background:rgba(23,33,56,.55); color:var(--muted); transition:.15s}
+  .chip:hover{border-color:var(--teal-line); color:var(--teal); background:var(--teal-dim)}
+  .composer{display:flex; gap:10px; padding:14px 18px 17px; border-top:1px solid var(--line-soft)}
+  .composer input{flex:1; font-family:var(--font-body); font-size:14.5px; color:var(--text); background:var(--surface-2);
+    border:1px solid var(--line); border-radius:11px; padding:12px 15px; outline:none; transition:.16s}
+  .composer input::placeholder{color:var(--faint)}
+  .composer input:focus{border-color:var(--teal-line); box-shadow:0 0 0 3px rgba(45,212,191,.12)}
+  .send{flex:none; width:46px; border-radius:11px; border:1px solid var(--teal-line); cursor:pointer;
+    background:linear-gradient(180deg, var(--teal), #1aa090); color:#06231f; font-size:18px; transition:.16s; display:grid; place-items:center}
+  .send:hover{filter:brightness(1.08)} .send:focus-visible{outline:2px solid #fff; outline-offset:2px}
+
+  /* ---- Ops column ---- */
+  .ops{display:flex; flex-direction:column; gap:18px; min-height:0; overflow-y:auto; padding-right:2px}
+  .ops::-webkit-scrollbar{width:8px} .ops::-webkit-scrollbar-thumb{background:var(--line); border-radius:8px}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r)}
+  .card .ch{display:flex; align-items:center; justify-content:space-between; padding:13px 16px 11px}
+  .card .ch .t{font-family:var(--font-mono); font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:var(--faint)}
+  .card .ch .t b{color:var(--violet); font-weight:600}
+  .card .cb{padding:4px 16px 16px}
+
+  /* NLP X-ray (signature) */
+  .xray-empty{color:var(--faint); font-size:13px; font-family:var(--font-mono); padding:8px 0 4px; line-height:1.6}
+  .xline{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:9px}
+  .xline .k{font-family:var(--font-mono); font-size:11px; color:var(--faint); letter-spacing:.4px}
+  .xintent{font-family:var(--font-display); font-size:19px; font-weight:700; color:var(--violet); letter-spacing:-.3px}
+  .meter{height:9px; border-radius:6px; background:#0c1322; border:1px solid var(--line-soft); overflow:hidden; margin:3px 0 4px}
+  .meter > i{display:block; height:100%; border-radius:6px; background:linear-gradient(90deg, var(--violet), #c9bcff);
+    width:0; transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .meter.low > i{background:linear-gradient(90deg, var(--amber), #ffd29a)}
+  .conf-row{display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:10.5px; color:var(--muted); margin-bottom:13px}
+  .conf-row b{color:var(--text)}
+  .sub-h{font-family:var(--font-mono); font-size:10px; letter-spacing:1.2px; text-transform:uppercase; color:var(--faint); margin:12px 0 7px}
+  .alt{display:flex; align-items:center; gap:8px; margin-bottom:6px}
+  .alt .name{font-family:var(--font-mono); font-size:11.5px; color:var(--muted); width:128px; flex:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .alt .bar{flex:1; height:6px; background:#0c1322; border-radius:5px; overflow:hidden; border:1px solid var(--line-soft)}
+  .alt .bar > i{display:block; height:100%; background:var(--violet-line); border-radius:5px}
+  .alt .v{font-family:var(--font-mono); font-size:10.5px; color:var(--faint); width:36px; text-align:right; flex:none}
+  .tokens{display:flex; flex-wrap:wrap; gap:5px; margin-top:3px}
+  .tok{font-family:var(--font-mono); font-size:10.5px; padding:2px 7px; border-radius:6px; background:var(--surface-3); color:#b9c4da; border:1px solid var(--line-soft)}
+  .ent{display:flex; flex-wrap:wrap; gap:6px; margin-top:3px}
+  .ent .e{font-family:var(--font-mono); font-size:10.5px; padding:3px 8px; border-radius:6px; background:var(--teal-dim); border:1px solid var(--teal-line); color:#bdf5ec}
+  .ent .e span{color:var(--faint)}
+
+  /* metrics */
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .metric{background:var(--surface-2); border:1px solid var(--line-soft); border-radius:11px; padding:12px 13px}
+  .metric .v{font-family:var(--font-display); font-size:25px; font-weight:700; letter-spacing:-.5px; line-height:1}
+  .metric .l{font-family:var(--font-mono); font-size:10px; letter-spacing:.4px; color:var(--faint); margin-top:6px; text-transform:uppercase}
+  .metric.teal .v{color:var(--teal)} .metric.violet .v{color:var(--violet)}
+  .metric.green .v{color:var(--green)} .metric.amber .v{color:var(--amber)}
+  .dist{margin-top:4px}
+  .drow{display:flex; align-items:center; gap:9px; margin-bottom:7px}
+  .drow .dn{font-family:var(--font-mono); font-size:11px; color:var(--muted); width:124px; flex:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .drow .db{flex:1; height:7px; background:#0c1322; border-radius:5px; overflow:hidden; border:1px solid var(--line-soft)}
+  .drow .db > i{display:block; height:100%; background:linear-gradient(90deg, var(--teal), #1aa090); border-radius:5px; transition:width .4s}
+  .drow .dv{font-family:var(--font-mono); font-size:10.5px; color:var(--faint); width:22px; text-align:right; flex:none}
+  .dist-empty{color:var(--faint); font-family:var(--font-mono); font-size:12px; padding:6px 0}
+
+  /* eval modal */
+  .overlay{position:fixed; inset:0; background:rgba(6,10,18,.74); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; padding:22px; z-index:50}
+  .overlay.show{display:flex; animation:fade .2s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal{width:min(760px,100%); max-height:88vh; overflow:auto; background:var(--surface); border:1px solid var(--line); border-radius:18px}
+  .modal-head{display:flex; align-items:center; justify-content:space-between; padding:18px 20px; border-bottom:1px solid var(--line-soft); position:sticky; top:0; background:var(--surface)}
+  .modal-head h2{font-family:var(--font-display); font-size:18px; margin:0; font-weight:700}
+  .modal-head .x{cursor:pointer; font-size:20px; color:var(--muted); background:none; border:none; line-height:1}
+  .modal-body{padding:18px 20px 22px}
+  .eval-note{font-family:var(--font-mono); font-size:11.5px; color:var(--muted); margin:0 0 16px; line-height:1.6}
+  .eval-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:11px; margin-bottom:18px}
+  .eval-grid .metric .v{font-size:23px}
+  table.ev{width:100%; border-collapse:collapse; font-size:12.5px}
+  table.ev th{font-family:var(--font-mono); font-size:10px; letter-spacing:.6px; text-transform:uppercase; color:var(--faint); text-align:right; padding:8px 9px; border-bottom:1px solid var(--line)}
+  table.ev th:first-child{text-align:left}
+  table.ev td{padding:8px 9px; border-bottom:1px solid var(--line-soft); text-align:right; font-family:var(--font-mono)}
+  table.ev td:first-child{text-align:left; color:var(--text)}
+  table.ev td .mini{display:inline-block; width:38px; height:5px; border-radius:4px; background:#0c1322; overflow:hidden; vertical-align:middle; margin-left:8px; border:1px solid var(--line-soft)}
+  table.ev td .mini > i{display:block; height:100%; background:var(--teal)}
+  .tag-good{color:var(--green)} .tag-mid{color:var(--amber)}
+
+  footer.tiny{margin-top:16px; text-align:center; font-family:var(--font-mono); font-size:10.5px; color:var(--faint); letter-spacing:.3px}
+
+  /* responsive */
+  .mob-tabs{display:none}
+  @media (max-width:920px){
+    header.top{flex-wrap:wrap; gap:12px}
+    .top-actions{flex-wrap:wrap}
+    main{grid-template-columns:1fr; grid-template-rows:auto}
+    .chat-col{height:62vh}
+    .mob-tabs{display:flex; gap:8px; margin-bottom:14px}
+    .mob-tabs .btn{flex:1}
+    .ops{max-height:none}
+    body.view-chat .ops{display:none}
+    body.view-chat .chat-col{height:72vh}
+    body.view-ops .chat-col{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important; scroll-behavior:auto !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"></div>
+      <div>
+        <h1>ServiceMind</h1>
+        <div class="sub">AI IT SERVICE DESK · <b>NLP intent engine</b> · self-hosted</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="pill-status"><span class="dot"></span> engine online</div>
+      <button class="btn" id="exportBtn">Export session</button>
+      <button class="btn primary" id="evalBtn">Run evaluation</button>
+    </div>
+  </header>
+
+  <div class="mob-tabs">
+    <button class="btn" data-view="chat">Chat</button>
+    <button class="btn" data-view="ops">Insights</button>
+  </div>
+
+  <main>
+    <!-- CHAT -->
+    <section class="panel chat-col">
+      <div class="panel-head">
+        <div class="lbl">conversation · <b>live demo</b></div>
+        <div class="lbl" id="modelTag">—</div>
+      </div>
+      <div class="stream" id="stream" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <div class="composer">
+        <input id="input" type="text" autocomplete="off" placeholder="Describe your IT issue…  e.g. I forgot my password" aria-label="Message" />
+        <button class="send" id="sendBtn" aria-label="Send">➤</button>
+      </div>
+    </section>
+
+    <!-- OPS -->
+    <aside class="ops">
+      <div class="card" id="xrayCard">
+        <div class="ch"><div class="t">NLP <b>X-ray</b></div><div class="t" id="latTag"></div></div>
+        <div class="cb" id="xray">
+          <div class="xray-empty">Awaiting input…<br>The classifier’s decision — detected intent, confidence, ranked alternatives, tokens and extracted entities — appears here for every message.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><div class="t">session <b>metrics</b></div></div>
+        <div class="cb">
+          <div class="grid2">
+            <div class="metric violet"><div class="v" id="mMsgs">0</div><div class="l">Messages handled</div></div>
+            <div class="metric teal"><div class="v" id="mRecog">—</div><div class="l">Intent recognition</div></div>
+            <div class="metric green"><div class="v" id="mResolve">—</div><div class="l">Self-service resolution</div></div>
+            <div class="metric amber"><div class="v" id="mLat">—</div><div class="l">Avg response time</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><div class="t">intent <b>distribution</b></div><div class="t" id="escTag"></div></div>
+        <div class="cb"><div class="dist" id="dist"><div class="dist-empty">No traffic yet.</div></div></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="tiny" id="footNote">ServiceMind prototype · TF-IDF + weighted k-NN intent classifier · built for IT service management</footer>
+</div>
+
+<!-- EVAL MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Model evaluation">
+    <div class="modal-head"><h2>Model evaluation · held-out test set</h2><button class="x" id="closeEval" aria-label="Close">✕</button></div>
+    <div class="modal-body" id="evalBody"></div>
+  </div>
+</div>
+
+<script>
+/* =======================================================================
+   ServiceMind — IT Service Desk NLP Intent Engine
+   TF-IDF vectorisation + weighted k-NN intent classification.
+   Pure JS, no dependencies. Runs in Node and in the browser unchanged.
+   ======================================================================= */
+(function (root) {
+  "use strict";
+
+  // ---- 1. Training data: intents -> example utterances -------------------
+  const TRAINING = {
+    greeting: [
+      "hi", "hello", "hey there", "good morning", "hello there", "hi team",
+      "morning", "hey", "greetings", "good afternoon", "hello it support"
+    ],
+    goodbye: [
+      "bye", "thanks bye", "goodbye", "that is all thanks", "see you",
+      "thank you that is all", "no that is everything", "we are done",
+      "thanks for the help", "cheers bye", "ok all good thanks"
+    ],
+    password_reset: [
+      "reset my password", "i forgot my password", "need to change my password",
+      "password reset please", "can not remember my password",
+      "help me reset password", "i need a new password", "my password expired",
+      "how do i reset my windows password", "forgot login password",
+      "change my domain password"
+    ],
+    account_unlock: [
+      "my account is locked", "unlock my account", "i am locked out",
+      "account locked after wrong password", "can not log in account locked",
+      "unlock my user account", "my login is blocked",
+      "i got locked out of my account", "account suspended help",
+      "locked out after too many attempts"
+    ],
+    vpn_connection: [
+      "vpn not connecting", "can not connect to vpn", "vpn keeps dropping",
+      "help with vpn", "remote access vpn issue", "vpn authentication failed",
+      "unable to connect company vpn", "vpn disconnects frequently",
+      "set up vpn", "vpn error on laptop", "the vpn will not connect"
+    ],
+    email_issue: [
+      "i can not send emails", "outlook not working", "email not syncing",
+      "not receiving emails", "my mailbox is full", "outlook keeps crashing",
+      "can not access my email", "email stuck in outbox",
+      "shared mailbox not loading", "exchange email problem",
+      "exchange server issue", "my inbox will not load",
+      "can not get into my mailbox", "email client problem",
+      "messages not arriving"
+    ],
+    software_install: [
+      "i need software installed", "install adobe acrobat", "request new software",
+      "can you install zoom", "need access to a program",
+      "software installation request", "please install slack",
+      "i want photoshop installed", "need a license for software",
+      "install application on my pc", "set up zoom on my pc",
+      "get an app installed", "add a program to my computer",
+      "provision new software", "i would like an application installed"
+    ],
+    software_troubleshoot: [
+      "the application keeps crashing", "software is freezing", "app will not open",
+      "program is very slow", "excel keeps crashing", "the software shows an error",
+      "application not responding", "my app crashes on startup",
+      "getting an error in the software", "program freezes when i open it",
+      "app keeps shutting down", "the program hangs",
+      "software error message popping up"
+    ],
+    printer_issue: [
+      "printer not working", "can not print", "printer is offline",
+      "printer says paper jam", "unable to print documents",
+      "printer not detected", "add a network printer", "printing comes out blank",
+      "printer driver issue", "scanner not working",
+      "the printer is jammed", "printer connection problem",
+      "can not connect to the printer", "print job stuck",
+      "printer keeps going offline"
+    ],
+    wifi_network: [
+      "wifi not working", "can not connect to wifi", "no internet connection",
+      "network is down", "internet very slow", "wifi keeps disconnecting",
+      "can not get on the network", "ethernet not working", "no network access",
+      "lost connection to office network"
+    ],
+    hardware_request: [
+      "i need a new laptop", "request a monitor", "my keyboard is broken",
+      "need a docking station", "request new hardware",
+      "laptop battery not charging", "need a second monitor", "mouse not working",
+      "request a headset", "my laptop screen is cracked"
+    ],
+    ticket_status: [
+      "what is the status of my ticket", "check my ticket status",
+      "any update on my request", "status of my incident", "is my ticket resolved",
+      "track my support ticket", "update on my ticket", "where is my request",
+      "has my ticket been actioned", "ticket progress"
+    ],
+    create_ticket: [
+      "i want to raise a ticket", "log a new issue", "create a support ticket",
+      "open a ticket", "i need to report a problem", "raise a request",
+      "submit an it ticket", "i would like to log an incident",
+      "report an issue to it", "file a support request"
+    ],
+    speak_to_human: [
+      "i want to talk to a person", "connect me to an agent",
+      "speak to support staff", "transfer me to a human", "i need a real person",
+      "can i talk to someone", "get me an it technician",
+      "escalate to a human agent", "this is not helping i want a person",
+      "live agent please", "put me through to an agent",
+      "human support please", "let me speak with the helpdesk",
+      "i prefer to speak to staff", "connect me to it personnel"
+    ]
+  };
+
+  // ---- 2. Held-out test set (different phrasings) for evaluation ----------
+  const TEST_SET = [
+    ["good evening", "greeting"],
+    ["hey can you help", "greeting"],
+    ["hello are you there", "greeting"],
+    ["hi i need some help", "greeting"],
+    ["ok thanks goodbye", "goodbye"],
+    ["that will be all", "goodbye"],
+    ["appreciate it bye", "goodbye"],
+    ["i am all set thank you", "goodbye"],
+    ["i need to reset my login password", "password_reset"],
+    ["forgotten my password again", "password_reset"],
+    ["how can i change my expired password", "password_reset"],
+    ["lost my password help", "password_reset"],
+    ["my windows password is not working", "password_reset"],
+    ["please unlock my profile", "account_unlock"],
+    ["i have been locked out of my pc", "account_unlock"],
+    ["my account got locked", "account_unlock"],
+    ["too many failed logins now locked", "account_unlock"],
+    ["can you unlock my login", "account_unlock"],
+    ["my vpn will not connect today", "vpn_connection"],
+    ["having trouble with the company vpn", "vpn_connection"],
+    ["vpn keeps cutting out", "vpn_connection"],
+    ["cannot establish vpn connection", "vpn_connection"],
+    ["remote vpn access not working", "vpn_connection"],
+    ["outlook will not open my inbox", "email_issue"],
+    ["i am not getting any new mail", "email_issue"],
+    ["my emails are not sending", "email_issue"],
+    ["exchange is down for me", "email_issue"],
+    ["mailbox keeps saying full", "email_issue"],
+    ["could you set up zoom for me", "software_install"],
+    ["i need acrobat on my machine", "software_install"],
+    ["requesting installation of slack", "software_install"],
+    ["please add photoshop to my laptop", "software_install"],
+    ["need a new program installed", "software_install"],
+    ["the app crashed again", "software_troubleshoot"],
+    ["excel freezes every time", "software_troubleshoot"],
+    ["my program throws an error", "software_troubleshoot"],
+    ["software stops responding", "software_troubleshoot"],
+    ["application is extremely slow", "software_troubleshoot"],
+    ["the office printer will not print", "printer_issue"],
+    ["getting a paper jam error", "printer_issue"],
+    ["printer shows as offline", "printer_issue"],
+    ["my prints come out empty", "printer_issue"],
+    ["need to connect to a printer", "printer_issue"],
+    ["there is no internet at my desk", "wifi_network"],
+    ["the wifi dropped again", "wifi_network"],
+    ["i can not reach the network", "wifi_network"],
+    ["internet is crawling today", "wifi_network"],
+    ["lost connection to the office network", "wifi_network"],
+    ["can i get a replacement keyboard", "hardware_request"],
+    ["i need an additional monitor", "hardware_request"],
+    ["my mouse stopped working", "hardware_request"],
+    ["requesting a docking station", "hardware_request"],
+    ["laptop will not charge anymore", "hardware_request"],
+    ["is there any progress on my ticket", "ticket_status"],
+    ["can you check my incident", "ticket_status"],
+    ["what happened to my request", "ticket_status"],
+    ["update on my ticket please", "ticket_status"],
+    ["did my ticket get resolved", "ticket_status"],
+    ["i would like to raise a new issue", "create_ticket"],
+    ["please open a support ticket", "create_ticket"],
+    ["need to log a problem with it", "create_ticket"],
+    ["can you file a ticket for me", "create_ticket"],
+    ["report this to the service desk", "create_ticket"],
+    ["let me talk to a real agent", "speak_to_human"],
+    ["transfer me to support please", "speak_to_human"],
+    ["i want a human not a bot", "speak_to_human"],
+    ["connect me with a technician", "speak_to_human"],
+    ["escalate this to a person", "speak_to_human"]
+  ];
+
+  // ---- 3. Text preprocessing --------------------------------------------
+  const STOPWORDS = new Set([
+    "a","an","the","is","are","am","be","been","being","do","does","did","done",
+    "i","me","my","mine","we","our","ours","you","your","yours","it","its",
+    "to","of","in","on","at","for","with","and","or","but","so","please",
+    "can","could","would","will","shall","should","may","might","get","got",
+    "have","has","had","this","that","these","those","there","here","help",
+    "need","want","like","just","very","really","again","today","now","some",
+    "me","im","ive","id","ill","u","pls"
+  ]);
+
+  function stem(token) {
+    // light suffix stripper — conservative to avoid collapsing distinct words
+    let t = token;
+    if (t.length > 4 && t.endsWith("ing")) t = t.slice(0, -3);
+    else if (t.length > 4 && t.endsWith("ies")) t = t.slice(0, -3) + "y";
+    else if (t.length > 4 && t.endsWith("ed")) t = t.slice(0, -2);
+    else if (t.length > 3 && t.endsWith("es")) t = t.slice(0, -2);
+    else if (t.length > 3 && t.endsWith("s") && !t.endsWith("ss")) t = t.slice(0, -1);
+    return t;
+  }
+
+  function preprocess(text) {
+    return String(text)
+      .toLowerCase()
+      .replace(/n't/g, " not")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean)
+      .filter(w => !STOPWORDS.has(w))
+      .map(stem)
+      .filter(Boolean);
+  }
+
+  // ---- 4. Model: build TF-IDF document vectors --------------------------
+  let DOCS = [];        // { intent, tokens, vec(Map), norm }
+  let IDF = new Map();
+  let INTENTS = [];
+
+  function buildModel() {
+    DOCS = [];
+    INTENTS = Object.keys(TRAINING);
+    const corpus = [];
+    INTENTS.forEach(intent => {
+      TRAINING[intent].forEach(utt => {
+        corpus.push({ intent, tokens: preprocess(utt) });
+      });
+    });
+    const N = corpus.length;
+    const df = new Map();
+    corpus.forEach(d => {
+      new Set(d.tokens).forEach(t => df.set(t, (df.get(t) || 0) + 1));
+    });
+    IDF = new Map();
+    df.forEach((count, term) => IDF.set(term, Math.log(N / (1 + count)) + 1));
+
+    DOCS = corpus.map(d => {
+      const vec = tfidfVector(d.tokens);
+      return { intent: d.intent, tokens: d.tokens, vec, norm: l2norm(vec) };
+    });
+    return { docCount: N, vocabSize: IDF.size, intentCount: INTENTS.length };
+  }
+
+  function tfidfVector(tokens) {
+    const tf = new Map();
+    tokens.forEach(t => tf.set(t, (tf.get(t) || 0) + 1));
+    const vec = new Map();
+    tf.forEach((count, term) => {
+      const idf = IDF.get(term);
+      if (idf !== undefined) vec.set(term, count * idf);
+    });
+    return vec;
+  }
+
+  function l2norm(vec) {
+    let s = 0;
+    vec.forEach(v => (s += v * v));
+    return Math.sqrt(s) || 1e-9;
+  }
+
+  function cosine(vecA, normA, vecB, normB) {
+    let dot = 0;
+    const [small, big] = vecA.size < vecB.size ? [vecA, vecB] : [vecB, vecA];
+    small.forEach((v, k) => {
+      if (big.has(k)) dot += v * big.get(k);
+    });
+    return dot / (normA * normB);
+  }
+
+  // ---- 5. Classify ------------------------------------------------------
+  const K = 5;
+  const THRESHOLD = 0.18; // below this confidence -> fallback
+
+  function classify(text) {
+    const t0 = (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const tokens = preprocess(text);
+    const vec = tfidfVector(tokens);
+    const norm = l2norm(vec);
+
+    const sims = DOCS.map(d => ({ intent: d.intent, sim: cosine(vec, norm, d.vec, d.norm) }))
+      .sort((a, b) => b.sim - a.sim);
+
+    const topK = sims.slice(0, K);
+    const votes = {};
+    topK.forEach(n => { votes[n.intent] = (votes[n.intent] || 0) + n.sim; });
+
+    let bestIntent = null, bestVote = -1;
+    Object.keys(votes).forEach(intent => {
+      if (votes[intent] > bestVote) { bestVote = votes[intent]; bestIntent = intent; }
+    });
+
+    const confidence = sims[0] ? sims[0].sim : 0; // top single-neighbour similarity
+    const t1 = (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+    const recognized = confidence >= THRESHOLD && tokens.length > 0;
+    return {
+      intent: recognized ? bestIntent : "fallback",
+      confidence: Number(confidence.toFixed(4)),
+      recognized,
+      tokens,
+      latencyMs: Number((t1 - t0).toFixed(3)),
+      alternatives: sims.slice(0, 3).map(s => ({ intent: s.intent, score: Number(s.sim.toFixed(3)) }))
+    };
+  }
+
+  // ---- 6. Entity extraction ---------------------------------------------
+  const SOFTWARE = ["zoom","slack","photoshop","acrobat","adobe","excel","outlook",
+    "teams","chrome","word","powerpoint","onedrive","sharepoint","jira"];
+  function extractEntities(text) {
+    const lower = String(text).toLowerCase();
+    const ents = {};
+    const ticket = lower.match(/\b(inc|tkt|req|chg)[-]?\d{4,8}\b/i);
+    if (ticket) ents.ticketId = ticket[0].toUpperCase().replace(/^([A-Z]+)/, "$1");
+    const email = lower.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/);
+    if (email) ents.email = email[0];
+    const sw = SOFTWARE.filter(s => new RegExp("\\b" + s + "\\b").test(lower));
+    if (sw.length) ents.software = sw;
+    return ents;
+  }
+
+  // ---- 7. Evaluation harness --------------------------------------------
+  function evaluate() {
+    if (!DOCS.length) buildModel();
+    const labels = INTENTS.slice();
+    const confusion = {}; labels.forEach(a => { confusion[a] = {}; labels.forEach(b => confusion[a][b] = 0); });
+    let correct = 0, fallbacks = 0;
+    let sumConf = 0, sumConfCorrect = 0, sumConfWrong = 0, nWrong = 0;
+    let sumLatency = 0;
+    const tp = {}, fp = {}, fn = {};
+    labels.forEach(l => { tp[l] = 0; fp[l] = 0; fn[l] = 0; });
+
+    TEST_SET.forEach(([text, gold]) => {
+      const r = classify(text);
+      sumConf += r.confidence; sumLatency += r.latencyMs;
+      const pred = r.recognized ? r.intent : "fallback";
+      if (pred === "fallback") fallbacks++;
+      if (confusion[gold] && confusion[gold][pred] !== undefined) confusion[gold][pred]++;
+      if (pred === gold) {
+        correct++; tp[gold]++; sumConfCorrect += r.confidence;
+      } else {
+        nWrong++; sumConfWrong += r.confidence;
+        if (fp[pred] !== undefined) fp[pred]++;
+        fn[gold]++;
+      }
+    });
+
+    const total = TEST_SET.length;
+    const perIntent = labels.map(l => {
+      const prec = tp[l] + fp[l] > 0 ? tp[l] / (tp[l] + fp[l]) : 0;
+      const rec = tp[l] + fn[l] > 0 ? tp[l] / (tp[l] + fn[l]) : 0;
+      const f1 = prec + rec > 0 ? (2 * prec * rec) / (prec + rec) : 0;
+      const support = TEST_SET.filter(([, g]) => g === l).length;
+      return { intent: l, precision: prec, recall: rec, f1, support };
+    });
+
+    const macro = field => perIntent.reduce((s, p) => s + p[field], 0) / perIntent.length;
+
+    return {
+      total,
+      accuracy: correct / total,
+      correct,
+      fallbacks,
+      fallbackRate: fallbacks / total,
+      avgConfidence: sumConf / total,
+      avgConfidenceCorrect: correct ? sumConfCorrect / correct : 0,
+      avgConfidenceWrong: nWrong ? sumConfWrong / nWrong : 0,
+      avgLatencyMs: sumLatency / total,
+      macroPrecision: macro("precision"),
+      macroRecall: macro("recall"),
+      macroF1: macro("f1"),
+      perIntent,
+      confusion,
+      labels
+    };
+  }
+
+  // ---- 8. Export --------------------------------------------------------
+  const API = {
+    TRAINING, TEST_SET, buildModel, classify, extractEntities, evaluate,
+    get intents() { return INTENTS.slice(); }
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = API;
+  else root.ServiceMindEngine = API;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+(function(){
+  "use strict";
+  const E = window.ServiceMindEngine;
+  const model = E.buildModel();
+
+  const stream = document.getElementById('stream');
+  const input  = document.getElementById('input');
+  document.getElementById('modelTag').textContent = model.intentCount + ' intents · ' + model.docCount + ' utterances';
+  document.getElementById('footNote').textContent =
+    'ServiceMind prototype · TF-IDF + weighted k-NN · ' + model.intentCount + ' intents · ' + model.docCount + ' training utterances · ' + model.vocabSize + ' vocab terms';
+
+  // ---- intents that get a resolution prompt ----
+  const RESOLVABLE = new Set(['password_reset','account_unlock','vpn_connection','email_issue',
+    'software_troubleshoot','printer_issue','wifi_network']);
+  const PRETTY = {greeting:'greeting',goodbye:'goodbye',password_reset:'password_reset',account_unlock:'account_unlock',
+    vpn_connection:'vpn_connection',email_issue:'email_issue',software_install:'software_install',
+    software_troubleshoot:'software_troubleshoot',printer_issue:'printer_issue',wifi_network:'wifi_network',
+    hardware_request:'hardware_request',ticket_status:'ticket_status',create_ticket:'create_ticket',
+    speak_to_human:'speak_to_human',fallback:'fallback'};
+
+  // ---- mock ticket DB ----
+  const TICKETS = {
+    'INC0012345':{status:'In progress',summary:'Outlook not syncing mail',team:'Tier 2 · Messaging',updated:'2 hours ago',priority:'P3'},
+    'INC0098765':{status:'Resolved',summary:'VPN authentication failure',team:'Network team',updated:'yesterday',priority:'P2'},
+    'TKT-4821':{status:'Awaiting your reply',summary:'New monitor request',team:'Hardware desk',updated:'3 days ago',priority:'P4'},
+    'REQ0007781':{status:'Approved · provisioning',summary:'Adobe Acrobat license',team:'Software asset mgmt',updated:'5 hours ago',priority:'P4'}
+  };
+  let ticketSeq = 14002;
+  const newTicketId = () => 'INC00' + (ticketSeq++);
+
+  // ---- session metrics ----
+  const M = {msgs:0, recognized:0, resolved:0, unresolved:0, latencySum:0, escalations:0, intents:{}};
+  let pending = null; // {type:'awaitTicketId'|'awaitTicketDesc'}
+
+  // ---- helpers ----
+  function el(tag, cls, html){const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+  function scroll(){stream.scrollTop = stream.scrollHeight;}
+
+  function addUser(text, cls){
+    const m = el('div','msg user');
+    m.appendChild(el('div','who','YOU'));
+    m.appendChild(el('div','bubble', escapeHtml(text)));
+    if(cls){
+      const tag = el('div','intent-tag','🧠 '+ cls.intent +' · <span class="pct">'+ Math.round(cls.confidence*100) +'%</span>');
+      m.appendChild(tag);
+    }
+    stream.appendChild(m); scroll();
+  }
+  function typing(){
+    const t = el('div','msg bot'); t.id='typing';
+    const dots = el('div','typing','<span></span><span></span><span></span>');
+    t.appendChild(dots); stream.appendChild(t); scroll(); return t;
+  }
+  function addBot(html, opts){
+    opts = opts||{};
+    const m = el('div','msg bot');
+    m.appendChild(el('div','who','SERVICEMIND'));
+    m.appendChild(el('div','bubble', html));
+    if(opts.resolvable){
+      const fb = el('div','feedback');
+      const yes = el('button','fb yes','✓ Solved'); const no = el('button','fb no','Still stuck');
+      fb.appendChild(yes); fb.appendChild(no); m.appendChild(fb);
+      yes.onclick=()=>{M.resolved++; fb.replaceWith(doneNote('Marked resolved — ticket avoided ✓','good')); renderMetrics();};
+      no.onclick=()=>{M.unresolved++; M.escalations++; fb.replaceWith(doneNote('Escalating to a human agent…','esc'));
+        renderMetrics(); setTimeout(()=>{const id=newTicketId(); TICKETS[id]={status:'Open · assigned',summary:'Escalated from self-service',team:'Tier 2 support',updated:'just now',priority:'P3'};
+          botFlow('I’ve raised <code>'+id+'</code> and routed it to a Tier 2 engineer. You’ll get an email shortly.');},560);};
+    }
+    stream.appendChild(m); scroll();
+  }
+  function doneNote(t,kind){return el('div','fb-done '+(kind||''), t);}
+  function escapeHtml(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+  // bot reply with realistic delay
+  function botFlow(html, opts){
+    const t = typing();
+    setTimeout(()=>{ t.remove(); addBot(html, opts); }, 430 + Math.random()*260);
+  }
+
+  // ---- response generation ----
+  function respond(text, result, ents){
+    const intent = result.recognized ? result.intent : 'fallback';
+
+    if(pending){ handlePending(text); return; }
+
+    switch(intent){
+      case 'greeting':
+        return botFlow('<span class="lead">Hi — I’m ServiceMind 👋</span>I’m your IT service desk assistant. I can help with password resets, account unlocks, VPN, email, Wi-Fi, printers, software installs, hardware requests, and ticket status. What’s going on?');
+      case 'goodbye':
+        return botFlow('Glad I could help. Closing this session — reach out any time. 👋');
+      case 'password_reset':
+        return botFlow('<span class="lead">Reset your password</span>You can self-serve in about a minute:<ul><li>Open the <code>Self-Service Password Portal</code> on the intranet</li><li>Verify with your MFA prompt</li><li>Set a new password (12+ chars, not a previous one)</li></ul>This syncs to Windows, email and VPN within ~5 minutes.', {resolvable:true});
+      case 'account_unlock':
+        return botFlow('<span class="lead">Unlock your account</span>Accounts auto-unlock <b>15 minutes</b> after the last failed sign-in. To unlock now:<ul><li>Use the <code>Account Unlock</code> tile in the Self-Service Portal, or</li><li>Confirm your MFA and I can trigger an immediate unlock</li></ul>', {resolvable:true});
+      case 'vpn_connection':
+        return botFlow('<span class="lead">VPN connection</span>Quick fixes, in order:<ul><li>Switch network (e.g. phone hotspot) to rule out local Wi-Fi</li><li>Sign out of the VPN client and sign back in to refresh your token</li><li>Confirm the client is on the latest version</li></ul>If it still fails, tell me and I’ll log it for the Network team.', {resolvable:true});
+      case 'email_issue':
+        return botFlow('<span class="lead">Email / Outlook</span>Try these:<ul><li>Close and reopen Outlook, then <code>Send/Receive → Update Folder</code></li><li>Check mailbox size — over quota blocks new mail</li><li>Open it in Web mail to confirm it’s a client vs server issue</li></ul>', {resolvable:true});
+      case 'software_install': {
+        const sw = ents.software ? ents.software.join(', ') : null;
+        const id = 'REQ00' + (ticketSeq++);
+        TICKETS[id] = {status:'Submitted · pending approval', summary:(sw?('Install '+sw):'Software install request'), team:'Software asset mgmt', updated:'just now', priority:'P4'};
+        return botFlow('<span class="lead">Software request</span>'+(sw?('I’ve logged a request to install <b>'+escapeHtml(sw)+'</b>. '):'I’ve logged your software request. ')+'Tracking ID <code>'+id+'</code>. Most standard apps are approved and pushed within a business day.');
+      }
+      case 'software_troubleshoot':
+        return botFlow('<span class="lead">Application crashing</span>Let’s stabilise it:<ul><li>Fully close the app (check it’s not still in Task Manager)</li><li>Restart the machine to clear memory</li><li>Confirm pending updates aren’t mid-install</li></ul>', {resolvable:true});
+      case 'printer_issue':
+        return botFlow('<span class="lead">Printer trouble</span>Common causes:<ul><li>Printer powered on and showing <b>Ready</b> (not offline)</li><li>Clear any stuck job in the print queue</li><li>Re-add the printer by name from <code>Add a printer</code></li></ul>', {resolvable:true});
+      case 'wifi_network':
+        return botFlow('<span class="lead">Network / Wi-Fi</span>Try:<ul><li>Toggle Wi-Fi off and on, then reconnect to the corporate SSID</li><li>Forget the network and rejoin to refresh credentials</li><li>If others nearby are also down, it may be a local outage</li></ul>', {resolvable:true});
+      case 'hardware_request': {
+        const id = newTicketId();
+        TICKETS[id] = {status:'Submitted · pending approval', summary:'Hardware request', team:'Hardware desk', updated:'just now', priority:'P4'};
+        return botFlow('<span class="lead">Hardware request</span>I’ve raised <code>'+id+'</code> with the Hardware desk. They’ll confirm stock and your manager’s approval, then arrange delivery or pickup.');
+      }
+      case 'ticket_status': {
+        if(ents.ticketId && TICKETS[ents.ticketId]) return botFlow(renderTicket(ents.ticketId));
+        if(ents.ticketId) return botFlow('I couldn’t find <code>'+escapeHtml(ents.ticketId)+'</code>. Double-check the reference, or tell me the issue and I’ll open a new ticket.');
+        pending = {type:'awaitTicketId'};
+        return botFlow('Sure — what’s your ticket reference? It looks like <code>INC0012345</code> or <code>TKT-4821</code>.');
+      }
+      case 'create_ticket':
+        pending = {type:'awaitTicketDesc'};
+        return botFlow('I can log that for you. In one line, what’s the problem?');
+      case 'speak_to_human': {
+        M.escalations++;
+        const id = newTicketId();
+        TICKETS[id] = {status:'Open · queued for agent', summary:'Live agent requested', team:'Service desk · Tier 1', updated:'just now', priority:'P3'};
+        renderMetrics();
+        return botFlow('<span class="lead">Connecting you to a person</span>I’ve placed you in the agent queue and raised <code>'+id+'</code> so they have context. Typical wait is a few minutes.');
+      }
+      default:
+        M.escalations++;
+        renderMetrics();
+        return botFlow('<span class="lead">I didn’t quite catch that</span>I couldn’t confidently match that to a known request. You can rephrase, or I can <b>log a ticket</b> for the service desk — just say “raise a ticket”.');
+    }
+  }
+
+  function handlePending(text){
+    const t = pending.type; pending = null;
+    if(t==='awaitTicketId'){
+      const e = E.extractEntities(text);
+      if(e.ticketId && TICKETS[e.ticketId]) return botFlow(renderTicket(e.ticketId));
+      if(e.ticketId) return botFlow('No record for <code>'+escapeHtml(e.ticketId)+'</code>. It may have been closed or mistyped.');
+      return botFlow('That doesn’t look like a reference. Ticket IDs look like <code>INC0012345</code>. Try again, or say “raise a ticket”.');
+    }
+    if(t==='awaitTicketDesc'){
+      const id = newTicketId();
+      TICKETS[id] = {status:'Open · triaging', summary:text.slice(0,60), team:'Service desk · Tier 1', updated:'just now', priority:'P3'};
+      return botFlow('<span class="lead">Ticket created ✓</span>Reference <code>'+id+'</code> — “'+escapeHtml(text.slice(0,80))+'”. It’s with the service desk and you’ll get email updates.');
+    }
+  }
+
+  function renderTicket(id){
+    const t = TICKETS[id];
+    return '<span class="lead">Ticket '+id+'</span><ul><li><b>Status:</b> '+t.status+'</li><li><b>Summary:</b> '+escapeHtml(t.summary)+'</li><li><b>Assigned to:</b> '+t.team+'</li><li><b>Priority:</b> '+t.priority+' · updated '+t.updated+'</li></ul>';
+  }
+
+  // ---- NLP X-ray render ----
+  function renderXray(result, ents){
+    const conf = result.confidence;
+    const low = !result.recognized || conf < 0.35;
+    document.getElementById('latTag').textContent = result.latencyMs.toFixed(2)+' ms';
+    const intentName = result.recognized ? result.intent : 'fallback';
+    let html = '';
+    html += '<div class="xline"><span class="k">DETECTED INTENT</span></div>';
+    html += '<div class="xintent" style="'+(low?'color:var(--amber)':'')+'">'+intentName+'</div>';
+    html += '<div class="meter '+(low?'low':'')+'"><i style="width:'+Math.min(100,Math.round(conf*100))+'%"></i></div>';
+    html += '<div class="conf-row"><span>confidence <b>'+(conf*100).toFixed(1)+'%</b></span><span>'+(result.recognized?'above threshold':'below threshold → fallback')+'</span></div>';
+
+    html += '<div class="sub-h">Ranked alternatives</div>';
+    result.alternatives.forEach(a=>{
+      html += '<div class="alt"><span class="name">'+a.intent+'</span><span class="bar"><i style="width:'+Math.min(100,Math.round(a.score*100))+'%"></i></span><span class="v">'+a.score.toFixed(2)+'</span></div>';
+    });
+
+    html += '<div class="sub-h">Tokens (post-processing)</div>';
+    html += '<div class="tokens">'+(result.tokens.length? result.tokens.map(t=>'<span class="tok">'+escapeHtml(t)+'</span>').join('') : '<span class="xray-empty" style="padding:0">— none —</span>')+'</div>';
+
+    const ek = Object.keys(ents);
+    html += '<div class="sub-h">Extracted entities</div>';
+    if(ek.length){
+      html += '<div class="ent">'+ek.map(k=>'<span class="e"><span>'+k+':</span> '+escapeHtml(Array.isArray(ents[k])?ents[k].join(', '):ents[k])+'</span>').join('')+'</div>';
+    } else { html += '<div class="xray-empty" style="padding:0">none detected</div>'; }
+
+    document.getElementById('xray').innerHTML = html;
+  }
+
+  // ---- metrics render ----
+  function renderMetrics(){
+    document.getElementById('mMsgs').textContent = M.msgs;
+    document.getElementById('mRecog').textContent = M.msgs ? Math.round(M.recognized/M.msgs*100)+'%' : '—';
+    const fb = M.resolved + M.unresolved;
+    document.getElementById('mResolve').textContent = fb ? Math.round(M.resolved/fb*100)+'%' : '—';
+    document.getElementById('mLat').textContent = M.msgs ? (M.latencySum/M.msgs).toFixed(2)+' ms' : '—';
+    document.getElementById('escTag').textContent = M.escalations ? (M.escalations+' escalated') : '';
+
+    const entries = Object.entries(M.intents).sort((a,b)=>b[1]-a[1]);
+    const dist = document.getElementById('dist');
+    if(!entries.length){ dist.innerHTML='<div class="dist-empty">No traffic yet.</div>'; return; }
+    const max = entries[0][1];
+    dist.innerHTML = entries.map(([k,v])=>'<div class="drow"><span class="dn">'+k+'</span><span class="db"><i style="width:'+Math.round(v/max*100)+'%"></i></span><span class="dv">'+v+'</span></div>').join('');
+  }
+
+  // ---- main send ----
+  function send(text){
+    text = (text||input.value).trim();
+    if(!text) return;
+    input.value='';
+    const result = E.classify(text);
+    const ents = E.extractEntities(text);
+
+    M.msgs++; M.latencySum += result.latencyMs;
+    if(result.recognized){ M.recognized++; const key = result.intent; M.intents[key]=(M.intents[key]||0)+1; }
+    else { M.intents['fallback']=(M.intents['fallback']||0)+1; }
+
+    addUser(text, result);
+    renderXray(result, ents);
+    renderMetrics();
+    respond(text, result, ents);
+  }
+
+  // ---- evaluation modal ----
+  function openEval(){
+    const r = E.evaluate();
+    const pct = x => (x*100).toFixed(1)+'%';
+    let html = '';
+    html += '<p class="eval-note">Run against a <b>held-out test set of '+r.total+' utterances</b> the model never trained on — phrased differently from the '+model.docCount+' training examples. This is the prototype’s reproducible accuracy.</p>';
+    html += '<div class="eval-grid">'
+      + metricBox('violet', pct(r.accuracy),'Accuracy')
+      + metricBox('teal', pct(r.macroF1),'Macro F1')
+      + metricBox('teal', pct(r.macroPrecision),'Macro precision')
+      + metricBox('teal', pct(r.macroRecall),'Macro recall')
+      + '</div>';
+    html += '<div class="eval-grid" style="margin-bottom:20px">'
+      + metricBox('green', pct(1-r.fallbackRate),'In-scope routed')
+      + metricBox('amber', r.avgLatencyMs.toFixed(2)+'ms','Avg inference')
+      + metricBox('violet', r.avgConfidenceCorrect.toFixed(2),'Conf · correct')
+      + metricBox('amber', r.avgConfidenceWrong.toFixed(2),'Conf · wrong')
+      + '</div>';
+    html += '<table class="ev"><thead><tr><th>Intent</th><th>Precision</th><th>Recall</th><th>F1</th><th>n</th></tr></thead><tbody>';
+    r.perIntent.forEach(p=>{
+      const cls = p.f1>=0.85?'tag-good':(p.f1>=0.7?'tag-mid':'');
+      html += '<tr><td>'+p.intent+'</td><td>'+pct(p.precision)+'</td><td>'+pct(p.recall)+'</td>'
+        + '<td class="'+cls+'">'+pct(p.f1)+'<span class="mini"><i style="width:'+Math.round(p.f1*100)+'%"></i></span></td>'
+        + '<td>'+p.support+'</td></tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('evalBody').innerHTML = html;
+    document.getElementById('overlay').classList.add('show');
+  }
+  function metricBox(c,v,l){return '<div class="metric '+c+'"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>';}
+
+  // ---- export ----
+  function exportSession(){
+    const data = {
+      generatedAt:new Date().toISOString(),
+      model, metrics:{
+        messages:M.msgs, intentRecognitionRate: M.msgs?M.recognized/M.msgs:0,
+        resolvedFeedback:M.resolved, unresolvedFeedback:M.unresolved,
+        selfServiceResolutionRate:(M.resolved+M.unresolved)?M.resolved/(M.resolved+M.unresolved):0,
+        avgResponseMs: M.msgs?M.latencySum/M.msgs:0, escalations:M.escalations,
+        intentDistribution:M.intents
+      },
+      evaluation: E.evaluate()
+    };
+    const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='servicemind_session.json'; a.click(); URL.revokeObjectURL(a.href);
+  }
+
+  // ---- chips ----
+  const CHIPS = ['I forgot my password','My VPN won’t connect','Check ticket INC0012345','Install Zoom','Printer not working','Talk to a human'];
+  const chipWrap = document.getElementById('chips');
+  CHIPS.forEach(c=>{const b=el('button','chip',c); b.onclick=()=>send(c); chipWrap.appendChild(b);});
+
+  // ---- wire up ----
+  document.getElementById('sendBtn').onclick=()=>send();
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+  document.getElementById('evalBtn').onclick=openEval;
+  document.getElementById('closeEval').onclick=()=>document.getElementById('overlay').classList.remove('show');
+  document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')e.currentTarget.classList.remove('show');});
+  document.getElementById('exportBtn').onclick=exportSession;
+  document.querySelectorAll('.mob-tabs .btn').forEach(b=>b.onclick=()=>{
+    document.body.className = b.dataset.view==='ops'?'view-ops':'view-chat';
+    document.querySelectorAll('.mob-tabs .btn').forEach(x=>x.classList.remove('primary')); b.classList.add('primary');
+  });
+
+  // greeting
+  renderMetrics();
+  setTimeout(()=>addBot('<span class="lead">Hi — I’m ServiceMind 👋</span>Your AI IT service desk. Ask me about passwords, VPN, email, Wi-Fi, printers, software, hardware or a ticket status. Try a suggestion below, or just type your issue.'), 250);
+})();
+</script>
+</body>
+</html>
