@@ -1,0 +1,25 @@
+{
+  "name": "servicemind",
+  "version": "1.0.0",
+  "description": "Enterprise IT service desk with a transparent, self-hosted NLP intent engine. Zero dependencies; all inference runs locally.",
+  "private": true,
+  "main": "src/engine.js",
+  "scripts": {
+    "test": "node --test",
+    "eval": "node -e \"const e=require('./src/engine.js');e.buildModel();const r=e.evaluate();console.log(JSON.stringify({accuracy:r.accuracy,macroF1:r.macroF1,macroPrecision:r.macroPrecision,macroRecall:r.macroRecall,fallbackRate:r.fallbackRate,avgLatencyMs:r.avgLatencyMs,testSetSize:r.total},null,2))\"",
+    "start": "python3 -m http.server 8080"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "itsm",
+    "service-desk",
+    "nlp",
+    "intent-classification",
+    "tf-idf",
+    "knn",
+    "chatbot"
+  ],
+  "license": "UNLICENSED"
+}

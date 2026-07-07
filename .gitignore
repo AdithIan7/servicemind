@@ -1,0 +1,4 @@
+node_modules/
+*.log
+.DS_Store
+servicemind_session_report.json
